@@ -48,7 +48,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -70,7 +72,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -92,7 +96,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -114,7 +120,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -136,7 +144,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -159,7 +169,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -222,7 +234,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -292,7 +306,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -340,7 +356,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -391,7 +409,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -431,7 +451,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -530,7 +552,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
@@ -567,7 +591,9 @@ jobs:
       run: |
         set -euo pipefail
         echo "tested_target_ref=${{ inputs.target_ref }}"
-        checked_out_sha="$(git -c safe.directory='*' rev-parse HEAD)"
+        safe_home="$(mktemp -d)"  # an old Git ignores -c safe.directory
+        printf '[safe]\n\tdirectory = *\n' > "$safe_home/.gitconfig"
+        checked_out_sha="$(HOME="$safe_home" git -c safe.directory='*' rev-parse HEAD)"
         if [[ ! "$checked_out_sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]; then
           echo "::error::git rev-parse HEAD did not produce a full commit SHA: $checked_out_sha"
           exit 1
