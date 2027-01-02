@@ -1,0 +1,146 @@
+name: OSC worktree list timing
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: 'Full commit SHA to measure'
+        required: true
+        type: string
+      base_ref:
+        description: 'Full commit SHA to compare with'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+jobs:
+  timing:
+    name: dbMs of GET /api/worktrees
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    env:
+      CM_DB_PATH: /home/runner/bench/cm.db
+      CM_ROOT_DIR: /home/runner/bench/repos
+      WORKTREE_REPOS: /home/runner/bench/repos/repo
+      CM_PORT: '3210'
+      CM_LOG_LEVEL: debug
+      CM_LOG_FORMAT: json
+      NODE_OPTIONS: '--max-old-space-size=6144'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_ref }}
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_ref }}
+          path: base
+      - name: Provenance
+        run: |
+          echo "tested_target_ref=${{ inputs.target_ref }}"
+          printf 'checked-out SHA: %s\n' "$(git -C head rev-parse HEAD)"
+          printf 'compared with: %s\n' "$(git -C base rev-parse HEAD)"
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tmux
+      - name: Build both
+        env:
+          NEXT_IGNORE_ESLINT_DURING_BUILDS: true
+        run: |
+          for side in head base; do
+            (cd $side && npm ci --no-audit && npm run build && npm run build:server) || exit 1
+          done
+      - name: A repository with 54 worktrees
+        run: |
+          mkdir -p "$WORKTREE_REPOS"
+          cd "$WORKTREE_REPOS"
+          git init -q -b main
+          git -c user.name=b -c user.email=b@example.invalid commit -q --allow-empty -m start
+          for i in $(seq 1 53); do git worktree add -q -b "b$i" "../w$i"; done
+      - name: Measure
+        run: |
+          cat > "$RUNNER_TEMP/bench.cjs" <<'JS'
+          const { spawn } = require('node:child_process');
+          const fs = require('node:fs');
+          const { setTimeout: sleep } = require('node:timers/promises');
+          const Database = require(`${process.cwd()}/head/node_modules/better-sqlite3`);
+          const DB = process.env.CM_DB_PATH;
+          const url = `http://127.0.0.1:${process.env.CM_PORT}/api/worktrees`;
+
+          async function withServer(side, use) {
+            const lines = [];
+            const server = spawn('node', ['dist/server/server.js'], { cwd: side, env: { ...process.env, NODE_ENV: 'production' } });
+            const take = (chunk) => lines.push(...chunk.toString().split('\n'));
+            server.stdout.on('data', take);
+            server.stderr.on('data', take);
+            try {
+              for (let i = 0; ; i += 1) {
+                if (i === 120 || server.exitCode !== null) throw new Error(`no answer from ${side}:\n${lines.slice(-40).join('\n')}`);
+                try { if ((await fetch(`${url}?includeStatus=0`)).ok) break; } catch {}
+                await sleep(500);
+              }
+              return await use(lines);
+            } finally {
+              server.kill('SIGTERM');
+              if (server.exitCode === null) await new Promise((done) => server.once('exit', done));
+            }
+          }
+
+          const median = (sorted) => (sorted[9] + sorted[10]) / 2;
+          async function measure(side, label) {
+            return withServer(side, async (lines) => {
+              await sleep(3000);
+              await (await fetch(url)).text();
+              await sleep(400);
+              const from = lines.length;
+              for (let i = 0; i < 20; i += 1) { await (await fetch(url)).text(); await sleep(400); }
+              const ms = lines.slice(from).filter((l) => l.includes('list:timing')).map((l) => Number(/"dbMs":([\d.]+)/.exec(l)[1]));
+              if (ms.length !== 20) throw new Error(`${ms.length} timings, not 20`);
+              const sorted = [...ms].sort((a, b) => a - b);
+              console.log(`${label} ${side}: median ${median(sorted).toFixed(1)} ms, max ${sorted[19]} ms, all ${ms.join(' ')}`);
+              const body = await (await fetch(`${url}?includeStatus=0`)).json();
+              return { median: median(sorted), body };
+            });
+          }
+
+          (async () => {
+            // The server registers the worktrees; the messages are written between two starts.
+            const ids = await withServer('head', async () => (await (await fetch(`${url}?includeStatus=0`)).json()).worktrees.map((w) => w.id));
+            if (ids.length !== 54) throw new Error(`${ids.length} worktrees, not 54`);
+            const db = new Database(DB);
+            const TOTAL = 124000, ACTIVE = 5332;
+            const text = 'The quick brown fox jumps over the lazy dog. '.repeat(260);
+            const insert = db.prepare(`INSERT INTO chat_messages (id, worktree_id, role, content, timestamp, message_type, cli_tool_id, instance_id, archived)
+              VALUES (?, ?, ?, ?, ?, 'normal', ?, ?, ?)`);
+            db.transaction(() => {
+              for (let i = 0; i < TOTAL; i += 1) {
+                const cli = ['claude', 'codex', 'gemini'][Math.floor(i / 108) % 3];
+                insert.run(`m${i}`, ids[Math.floor(i / 2) % 54], i % 2 ? 'assistant' : 'user', text.slice(0, 1000 + ((i * 7919) % 8600)), 1.79e12 + i * 1000, cli, cli, i < TOTAL - ACTIVE ? 1 : 0);
+              }
+              db.prepare(`UPDATE worktrees SET
+                last_user_message = (SELECT substr(content, 1, 200) FROM chat_messages c WHERE c.worktree_id = worktrees.id AND role = 'user' AND archived = 0 ORDER BY timestamp DESC LIMIT 1),
+                last_user_message_at = (SELECT max(timestamp) FROM chat_messages c WHERE c.worktree_id = worktrees.id AND role = 'user' AND archived = 0)`).run();
+            })();
+            const count = () => db.prepare(`SELECT count(*) AS rows, sum(archived) AS archived, sum(role = 'user' AND archived = 0) AS activeUser, round(avg(length(content))) AS averageText FROM chat_messages`).get();
+            let failed = false;
+            for (const label of ['usual', 'many']) {
+              if (label === 'many') db.prepare(`UPDATE chat_messages SET archived = 0 WHERE role = 'user' AND CAST(substr(id, 2) AS INTEGER) >= ?`).run(TOTAL - 2 * 21366);
+              db.pragma('wal_checkpoint(TRUNCATE)');
+              console.log(label, JSON.stringify(count()), 'schema', db.prepare('SELECT max(version) AS v FROM schema_version').get());
+              const before = await measure('base', label);
+              const after = await measure('head', label);
+              await measure('base', label);
+              await measure('head', label);
+              const had = before.body.worktrees.filter((w) => 'lastMessagesByCli' in w).length;
+              for (const w of before.body.worktrees) delete w.lastMessagesByCli;
+              const same = JSON.stringify(before.body) === JSON.stringify(after.body);
+              console.log(`${label}: base answers lastMessagesByCli in ${had} of ${before.body.worktrees.length} rows; the rest is ${same ? 'the same, byte for byte' : 'DIFFERENT'}`);
+              if (!same || had !== 54 || after.median > 20) failed = true;
+            }
+            process.exit(failed ? 1 : 0);
+          })().catch((error) => { console.error(error); process.exit(1); });
+          JS
+          node "$RUNNER_TEMP/bench.cjs"
